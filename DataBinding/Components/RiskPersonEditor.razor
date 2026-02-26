@@ -1,0 +1,85 @@
+@using DataBinding.Models
+
+<div class="card">
+    <div class="card-header bg-danger text-white">
+        <h5>⚠️ 风险演示 - 直接回传本地副本</h5>
+    </div>
+    <div class="card-body">
+        <!-- 危险的做法：直接操作本地副本 -->
+        <div class="mb-3">
+            <label class="form-label">姓名:</label>
+            <input type="text" class="form-control" @bind="localPerson.Name" />
+        </div>
+        
+        <div class="mb-3">
+            <label class="form-label">年龄:</label>
+            <input type="number" class="form-control" @bind="localPerson.Age" />
+        </div>
+        
+        <div class="mb-3">
+            <label class="form-label">邮箱:</label>
+            <input type="email" class="form-control" @bind="localPerson.Email" />
+        </div>
+        
+        <div class="d-grid gap-2">
+            <button class="btn btn-danger" @onclick="ApplyChangesDirectly">
+                ⚠️ 直接回传（危险）
+            </button>
+            <button class="btn btn-secondary" @onclick="ModifyAfterReturn">
+                🔄 返回后继续修改
+            </button>
+        </div>
+
+        <div class="alert alert-danger mt-3">
+            <h6>🚨 危险警告:</h6>
+            <p>这种方式会让父组件获得对本地副本的引用，后续的修改会影响父组件！</p>
+        </div>
+    </div>
+</div>
+
+@code {
+    private Person localPerson = new();
+    private Person? originalPersonReference;
+    private bool hasReturned = false;
+
+    [Parameter]
+    public Person? Person { get; set; }
+
+    [Parameter]
+    public EventCallback<Person> OnPersonChanged { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        // 当参数变化时，更新本地副本
+        if (Person != null && Person != originalPersonReference)
+        {
+            localPerson = new Person
+            {
+                Name = Person.Name,
+                Age = Person.Age,
+                Email = Person.Email,
+                Department = Person.Department
+            };
+            originalPersonReference = Person;
+            hasReturned = false;
+        }
+    }
+
+    private async Task ApplyChangesDirectly()
+    {
+        // ⚠️ 危险方式：直接回传本地副本
+        hasReturned = true;
+        await OnPersonChanged.InvokeAsync(localPerson);
+    }
+
+    private void ModifyAfterReturn()
+    {
+        // 演示危险：返回后继续修改本地副本
+        if (hasReturned)
+        {
+            localPerson.Name += " (被修改)";
+            localPerson.Age += 1;
+            // 这些修改会意外影响父组件！
+        }
+    }
+}

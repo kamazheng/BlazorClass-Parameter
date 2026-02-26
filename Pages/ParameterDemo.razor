@@ -1,0 +1,109 @@
+@page "/parameter-demo"
+@using DataBinding.Models
+@using Components
+
+<PageTitle>参数传递演示</PageTitle>
+
+<div class="container mt-4">
+    <h1>🔧 Blazor 参数传递最佳实践演示</h1>
+    
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <h3>✅ 正确示例</h3>
+            <CorrectPersonEditor Person="correctPerson" 
+                               OnPersonChanged="HandlePersonChanged" />
+        </div>
+        <div class="col-md-6">
+            <h3>❌ 错误示例</h3>
+            <WrongPersonEditor Person="wrongPerson" 
+                             OnSave="HandleSave" />
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h4>📊 数据状态监控</h4>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h5>正确示例数据:</h5>
+                            <pre>@System.Text.Json.JsonSerializer.Serialize(correctPerson, new System.Text.Json.JsonSerializerOptions { WriteIndented = true })</pre>
+                        </div>
+                        <div class="col-md-6">
+                            <h5>错误示例数据:</h5>
+                            <pre>@System.Text.Json.JsonSerializer.Serialize(wrongPerson, new System.Text.Json.JsonSerializerOptions { WriteIndented = true })</pre>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-3">
+                        <h5>📋 操作日志:</h5>
+                        <div class="border p-3 bg-light">
+                            @foreach(var log in operationLogs)
+                            {
+                                <div class="log-entry">@log</div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.log-entry {
+    padding: 5px;
+    margin: 2px 0;
+    border-left: 3px solid #007bff;
+    background-color: white;
+}
+.log-entry:nth-child(even) {
+    background-color: #f8f9fa;
+}
+</style>
+
+@code {
+    private Person correctPerson = new Person 
+    { 
+        Name = "张三", 
+        Age = 25, 
+        Email = "zhangsan@example.com" 
+    };
+    
+    private Person wrongPerson = new Person 
+    { 
+        Name = "李四", 
+        Age = 30, 
+        Email = "lisi@example.com" 
+    };
+    
+    private List<string> operationLogs = new();
+
+    private void HandlePersonChanged(Person updatedPerson)
+    {
+        // 正确的方式：通过事件回调更新数据
+        correctPerson = updatedPerson;
+        AddLog($"✅ 正确切片: 接收到更新 - {updatedPerson.Name}, {updatedPerson.Age}岁");
+        StateHasChanged();
+    }
+
+    private void HandleSave()
+    {
+        // 错误的方式：直接修改参数后触发保存
+        AddLog($"❌ 错误切片: 直接保存了参数修改 - {wrongPerson.Name}, {wrongPerson.Age}岁");
+    }
+
+    private void AddLog(string message)
+    {
+        operationLogs.Add($"[{DateTime.Now:HH:mm:ss}] {message}");
+        // 只保留最近的10条日志
+        if (operationLogs.Count > 10)
+        {
+            operationLogs.RemoveAt(0);
+        }
+        StateHasChanged();
+    }
+}

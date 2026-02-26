@@ -1,0 +1,98 @@
+@using DataBinding.Models
+
+<div class="card">
+    <div class="card-header bg-success text-white">
+        <h5>✅ 安全示例 - 使用本地副本</h5>
+    </div>
+    <div class="card-body">
+        <!-- 正确的做法：使用本地副本来进行编辑 -->
+        <div class="mb-3">
+            <label class="form-label">姓名:</label>
+            <input type="text" class="form-control" @bind="localPerson.Name" />
+        </div>
+        
+        <div class="mb-3">
+            <label class="form-label">年龄:</label>
+            <input type="number" class="form-control" @bind="localPerson.Age" />
+        </div>
+        
+        <div class="mb-3">
+            <label class="form-label">邮箱:</label>
+            <input type="email" class="form-control" @bind="localPerson.Email" />
+        </div>
+        
+        <div class="d-grid gap-2">
+            <button class="btn btn-success" @onclick="ApplyChangesSafely">
+                🔒 安全应用（创建新实例）
+            </button>
+            <button class="btn btn-warning" @onclick="ApplyChangesRiskily">
+                ⚠️ 风险应用（直接回传）
+            </button>
+        </div>
+
+        <div class="alert alert-info mt-3">
+            <strong>说明:</strong> 这是正确的做法，因为：
+            <ul>
+                <li>使用本地副本来进行编辑</li>
+                <li>通过事件回调通知父组件</li>
+                <li>遵循单向数据流原则</li>
+                <li>父组件完全控制数据变更</li>
+            </ul>
+        </div>
+
+        <!-- 风险说明 -->
+        <div class="alert alert-warning mt-2">
+            <h6>⚠️ 为什么不直接回传 localPerson？</h6>
+            <p>如果直接回传 <code>localPerson</code>，父组件将获得对这个本地副本的引用，
+            后续的本地修改可能会意外影响父组件的数据状态。</p>
+        </div>
+    </div>
+</div>
+
+@code {
+    private Person localPerson = new();
+    private Person? originalPersonReference;
+
+    [Parameter]
+    public Person? Person { get; set; }
+
+    [Parameter]
+    public EventCallback<Person> OnPersonChanged { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        // 当参数变化时，更新本地副本
+        if (Person != null && Person != originalPersonReference)
+        {
+            localPerson = new Person
+            {
+                Name = Person.Name,
+                Age = Person.Age,
+                Email = Person.Email,
+                Department = Person.Department
+            };
+            originalPersonReference = Person;
+        }
+    }
+
+    private async Task ApplyChangesSafely()
+    {
+        // 🔒 安全方式：创建新的实例并通过回调传递给父组件
+        var updatedPerson = new Person
+        {
+            Name = localPerson.Name,
+            Age = localPerson.Age,
+            Email = localPerson.Email,
+            Department = localPerson.Department
+        };
+        
+        await OnPersonChanged.InvokeAsync(updatedPerson);
+    }
+
+    private async Task ApplyChangesRiskily()
+    {
+        // ⚠️ 危险方式：直接回传本地副本
+        // 这样做会让父组件获得对本地副本的引用
+        await OnPersonChanged.InvokeAsync(localPerson);
+    }
+}

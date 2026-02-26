@@ -1,0 +1,173 @@
+@page "/basic-parameter-demo"
+@using DataBinding.Components
+@using DataBinding.Models
+
+<PageTitle>基础参数演示</PageTitle>
+
+<div class="container mt-4">
+    <h1>📋 Blazor 基础参数传递演示</h1>
+    
+    <div class="alert alert-info">
+        <h4>🎯 学习目标</h4>
+        <p>掌握Blazor组件间参数传递的基本方法和最佳实践</p>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5>📤 父组件 - 数据提供者</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">当前用户信息:</label>
+                        <div class="border p-3 bg-light">
+                            <div><strong>姓名:</strong> @currentUser.Name</div>
+                            <div><strong>年龄:</strong> @currentUser.Age</div>
+                            <div><strong>邮箱:</strong> @currentUser.Email</div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">更新用户信息:</label>
+                        <div class="mb-2">
+                            <input type="text" class="form-control" placeholder="姓名" @bind="newUserName" />
+                        </div>
+                        <div class="mb-2">
+                            <input type="number" class="form-control" placeholder="年龄" @bind="newUserAge" />
+                        </div>
+                        <div class="mb-2">
+                            <input type="email" class="form-control" placeholder="邮箱" @bind="newUserEmail" />
+                        </div>
+                        <button class="btn btn-primary" @onclick="UpdateUser">
+                            更新用户信息
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5>📥 子组件 - 参数接收者</h5>
+                </div>
+                <div class="card-body">
+                    <DataBinding.Components.PersonEditor Person="@currentUser" PersonChanged="OnPersonChanged" />
+                    
+                    <div class="mt-3">
+                        <div class="alert alert-secondary">
+                            <h6>📊 参数传递状态:</h6>
+                            <ul class="mb-0">
+                                <li>参数类型: @(currentUser.GetType().Name)</li>
+                                <li>对象引用: @currentUser.GetHashCode()</li>
+                                <li>最后更新: @lastUpdate</li>
+                                <li>变更次数: @changeCount</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5>📋 操作日志</h5>
+                </div>
+                <div class="card-body">
+                    <div class="border p-3 bg-light" style="height: 200px; overflow-y: auto;">
+                        @foreach(var log in operationLogs)
+                        {
+                            <div class="log-entry">@log</div>
+                        }
+                        @if (!operationLogs.Any())
+                        {
+                            <div class="text-muted">暂无操作记录...</div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.log-entry {
+    padding: 5px;
+    margin: 2px 0;
+    border-left: 3px solid #007bff;
+    background-color: white;
+    font-size: 0.9rem;
+}
+.log-entry:nth-child(even) {
+    background-color: #f8f9fa;
+}
+</style>
+
+@code {
+    private Person currentUser = new Person 
+    { 
+        Name = "初始用户", 
+        Age = 25, 
+        Email = "initial@example.com" 
+    };
+    
+    private string newUserName = "";
+    private int newUserAge = 0;
+    private string newUserEmail = "";
+    private string lastUpdate = "未更新";
+    private int changeCount = 0;
+    private List<string> operationLogs = new();
+
+    protected override void OnInitialized()
+    {
+        AddLog("应用查看器初始化完成");
+        UpdateFormData();
+    }
+
+    private void UpdateUser()
+    {
+        currentUser = new Person
+        {
+            Name = newUserName,
+            Age = newUserAge,
+            Email = newUserEmail
+        };
+        
+        lastUpdate = DateTime.Now.ToString("HH:mm:ss");
+        AddLog($"⽗组件更新用户信息: {currentUser.Name}, {currentUser.Age}岁");
+        UpdateFormData();
+        StateHasChanged();
+    }
+
+    private void OnPersonChanged(Person updatedPerson)
+    {
+        // 子组件通过回调通知父组件
+        currentUser = updatedPerson;
+        lastUpdate = DateTime.Now.ToString("HH:mm:ss");
+        changeCount++;
+        AddLog($"子组件回调更新: {updatedPerson.Name}, {updatedPerson.Age}岁");
+        UpdateFormData();
+        StateHasChanged();
+    }
+
+    private void UpdateFormData()
+    {
+        newUserName = currentUser.Name;
+        newUserAge = currentUser.Age;
+        newUserEmail = currentUser.Email;
+    }
+
+    private void AddLog(string message)
+    {
+        operationLogs.Add($"[{DateTime.Now:HH:mm:ss}] {message}");
+        // 只保留最近的20条日志
+        if (operationLogs.Count > 20)
+        {
+            operationLogs.RemoveAt(0);
+        }
+    }
+}

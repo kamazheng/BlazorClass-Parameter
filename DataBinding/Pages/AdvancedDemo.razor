@@ -1,0 +1,160 @@
+@page "/advanced-demo"
+@using DataBinding.Models
+@using DataBinding.Components
+
+<PageTitle>高级参数演示</PageTitle>
+
+<div class="container mt-4">
+    <h1>🚀 高级参数传递演示</h1>
+    
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h4>📋 模拟业务场景</h4>
+                </div>
+                <div class="card-body">
+                    <p>这是一个模拟的企业员工管理系统场景，展示了在复杂业务逻辑中如何正确处理参数传递。</p>
+                    
+                    <div class="row">
+                        <div class="col-md-4">
+                            <button class="btn btn-primary" @onclick="LoadEmployeeData">
+                                加载员工数据
+                            </button>
+                        </div>
+                        <div class="col-md-4">
+                            <button class="btn btn-success" @onclick="SaveAllChanges">
+                                保存所有更改
+                            </button>
+                        </div>
+                        <div class="col-md-4">
+                            <button class="btn btn-info" @onclick="AddNewEmployee">
+                                添加新员工
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        @foreach(var employee in employees)
+        {
+            <div class="col-md-6 mb-4">
+                <AdvancedPersonEditor Person="employee" 
+                                    OnPersonChanged="(updated) => HandleEmployeeUpdate(employee, updated)" />
+            </div>
+        }
+    </div>
+
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h4>📊 系统状态</h4>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h5>员工列表 (@employees.Count 人):</h5>
+                            <ul class="list-group">
+                                @foreach(var emp in employees)
+                                {
+                                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                                        @emp.Name (@emp.Department)
+                                        <span class="badge bg-primary rounded-pill">@emp.Age 岁</span>
+                                    </li>
+                                }
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <h5>操作日志:</h5>
+                            <div class="border p-3 bg-light" style="height: 200px; overflow-y: auto;">
+                                @foreach(var log in systemLogs)
+                                {
+                                    <div class="log-entry">@log</div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.log-entry {
+    padding: 3px;
+    margin: 1px 0;
+    font-size: 0.9em;
+    border-left: 2px solid #17a2b8;
+}
+</style>
+
+@code {
+    private List<Person> employees = new();
+    private List<string> systemLogs = new();
+
+    protected override void OnInitialized()
+    {
+        LoadEmployeeData();
+    }
+
+    private void LoadEmployeeData()
+    {
+        employees = new List<Person>
+        {
+            new Person { Name = "张三", Age = 28, Email = "zhangsan@company.com", Department = "技术部" },
+            new Person { Name = "李四", Age = 32, Email = "lisi@company.com", Department = "销售部" },
+            new Person { Name = "王五", Age = 25, Email = "wangwu@company.com", Department = "人事部" }
+        };
+        AddLog("📥 加载了初始员工数据");
+        StateHasChanged();
+    }
+
+    private void AddNewEmployee()
+    {
+        var newEmployee = new Person 
+        { 
+            Name = $"新员工{employees.Count + 1}", 
+            Age = 25, 
+            Email = $"new{employees.Count + 1}@company.com",
+            Department = "技术部"
+        };
+        employees.Add(newEmployee);
+        AddLog($"➕ 添加了新员工: {newEmployee.Name}");
+        StateHasChanged();
+    }
+
+    private void HandleEmployeeUpdate(Person original, Person updated)
+    {
+        // 在实际应用中，这里可能需要调用API保存到数据库
+        var index = employees.IndexOf(original);
+        if (index >= 0)
+        {
+            employees[index] = updated;
+            AddLog($"🔄 更新了员工信息: {original.Name} -> {updated.Name}");
+            StateHasChanged();
+        }
+    }
+
+    private async Task SaveAllChanges()
+    {
+        AddLog("💾 开始保存所有更改...");
+        // 模拟异步保存操作
+        await Task.Delay(1000);
+        AddLog("✅ 所有更改已保存");
+    }
+
+    private void AddLog(string message)
+    {
+        systemLogs.Add($"[{DateTime.Now:HH:mm:ss}] {message}");
+        if (systemLogs.Count > 20)
+        {
+            systemLogs.RemoveAt(0);
+        }
+        StateHasChanged();
+    }
+}

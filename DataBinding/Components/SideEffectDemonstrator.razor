@@ -1,0 +1,201 @@
+@using DataBinding.Models
+
+<div class="card border-danger">
+    <div class="card-header bg-danger text-white">
+        <h5>💥 副作用演示器 - 直接修改参数的灾难性后果</h5>
+    </div>
+    <div class="card-body">
+        <div class="alert alert-warning">
+            <h6>🔥 危险实验区</h6>
+            <p>在这个演示中，我们将展示直接修改参数导致的各种副作用</p>
+        </div>
+
+        <!-- 主要编辑区域 -->
+        <div class="row">
+            <div class="col-md-6">
+                <h6>📝 直接编辑区域</h6>
+                <div class="mb-2">
+                    <label class="form-label">姓名:</label>
+                    <input type="text" class="form-control" @bind="sharedPerson.Name" />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label">年龄:</label>
+                    <input type="number" class="form-control" @bind="sharedPerson.Age" />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label">邮箱:</label>
+                    <input type="email" class="form-control" @bind="sharedPerson.Email" />
+                </div>
+                <button class="btn btn-danger btn-sm" @onclick="TriggerSideEffects">
+                    🔥 触发副作用链反应
+                </button>
+            </div>
+            
+            <div class="col-md-6">
+                <h6>📊 副作用监控面板</h6>
+                <div class="border p-2 bg-light">
+                    <div class="mb-2">
+                        <strong>状态同步检查:</strong><br>
+                        <span class="@(syncStatus ? "text-success" : "text-danger")">
+                            @(syncStatus ? "✅ 同步正常" : "❌ 状态不同步!")
+                        </span>
+                    </div>
+                    <div class="mb-2">
+                        <strong>数据完整性:</strong><br>
+                        <span class="@(dataIntegrity ? "text-success" : "text-danger")">
+                            @(dataIntegrity ? "✅ 数据完整" : "❌ 数据损坏!")
+                        </span>
+                    </div>
+                    <div class="mb-2">
+                        <strong>副作用传播:</strong><br>
+                        <span class="@(sideEffectCount > 0 ? "text-danger" : "text-success")">
+                            @(sideEffectCount > 0 ? $"⚠️ 影响了 {sideEffectCount} 个其他组件" : "✅ 无副作用传播")
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 副作用影响展示 -->
+        <div class="mt-3">
+            <h6>连锁反应追踪:</h6>
+            <div class="border p-2 bg-warning bg-opacity-10">
+                @foreach(var effect in sideEffects)
+                {
+                    <div class="alert alert-@effect.Severity mb-1 py-1">
+                        <small><strong>@effect.Timestamp:</strong> @effect.Description</small>
+                    </div>
+                }
+                @if (!sideEffects.Any())
+                {
+                    <div class="text-muted"><small>暂无副作用记录...</small></div>
+                }
+            </div>
+        </div>
+
+        <!-- 调试信息 -->
+        <div class="mt-2">
+            <button class="btn btn-outline-secondary btn-sm" @onclick="ToggleDebugInfo">
+                @(showDebugInfo ? "隐藏" : "显示") 调试信息
+            </button>
+            
+            @if (showDebugInfo)
+            {
+                <div class="border p-2 mt-2 bg-dark text-white small">
+                    <div><strong>组件内引用:</strong> @sharedPerson.GetHashCode()</div>
+                    <div><strong>父组件引用:</strong> @(parentPersonRef?.GetHashCode() ?? 0)</div>
+                    <div><strong>是否相同引用:</strong> @(sharedPerson.GetHashCode() == (parentPersonRef?.GetHashCode() ?? 0))</div>
+                    <div><strong>变更次数:</strong> @changeCount</div>
+                    <div><strong>副作用数量:</strong> @sideEffectCount</div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public Person? SharedPerson { get; set; }
+    
+    private Person? sharedPerson;
+    private Person? parentPersonRef;
+    private bool syncStatus = true;
+    private bool dataIntegrity = true;
+    private int changeCount = 0;
+    private int sideEffectCount = 0;
+    private bool showDebugInfo = false;
+    
+    private List<SideEffect> sideEffects = new();
+
+    protected override void OnParametersSet()
+    {
+        // 保存父组件引用用于对比
+        parentPersonRef = SharedPerson;
+        sharedPerson = SharedPerson ?? new Person();
+        
+        // 检查初始状态
+        CheckSyncStatus();
+    }
+
+    private void TriggerSideEffects()
+    {
+        if (sharedPerson == null) return;
+        
+        changeCount++;
+        
+        // 模拟各种副作用
+        SimulateDataCorruption();
+        SimulateSyncBreak();
+        SimulateCascadingEffects();
+        
+        // 记录副作用
+        RecordSideEffect("直接参数修改", "danger");
+        RecordSideEffect("数据引用污染", "warning");
+        
+        StateHasChanged();
+    }
+
+    private void SimulateDataCorruption()
+    {
+        // 模拟数据损坏 - 设置不合理值
+        if (sharedPerson.Age < 0 || sharedPerson.Age > 150)
+        {
+            dataIntegrity = false;
+            RecordSideEffect("数据完整性破坏", "danger");
+        }
+    }
+
+    private void SimulateSyncBreak()
+    {
+        // 模拟同步问题 - 检查引用是否仍然一致
+        if (parentPersonRef != null && sharedPerson.GetHashCode() != parentPersonRef.GetHashCode())
+        {
+            syncStatus = false;
+            RecordSideEffect("引用同步断裂", "warning");
+        }
+    }
+
+    private void SimulateCascadingEffects()
+    {
+        // 模拟连锁反应 - 影响其他"监听"组件
+        sideEffectCount = new Random().Next(1, 5);
+        for (int i = 0; i < sideEffectCount; i++)
+        {
+            RecordSideEffect($"连锁副作用 #{i+1}: 影响了依赖组件", "warning");
+        }
+    }
+
+    private void CheckSyncStatus()
+    {
+        syncStatus = parentPersonRef == null || sharedPerson.GetHashCode() == parentPersonRef.GetHashCode();
+        dataIntegrity = sharedPerson?.Age >= 0 && sharedPerson?.Age <= 150;
+    }
+
+    private void RecordSideEffect(string description, string severity)
+    {
+        sideEffects.Add(new SideEffect
+        {
+            Timestamp = DateTime.Now.ToString("HH:mm:ss"),
+            Description = description,
+            Severity = severity
+        });
+        
+        // 限制副作用记录数量
+        if (sideEffects.Count > 10)
+        {
+            sideEffects.RemoveAt(0);
+        }
+    }
+
+    private void ToggleDebugInfo()
+    {
+        showDebugInfo = !showDebugInfo;
+    }
+
+    public class SideEffect
+    {
+        public string Timestamp { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        public string Severity { get; set; } = "info";
+    }
+}

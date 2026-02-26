@@ -1,0 +1,25 @@
+@inherits PersonEditorBase
+@using DataBinding.Models
+
+<h3>Person Editor</h3>
+
+<EditForm Model="@Person" OnValidSubmit="OnValidSubmit">
+    <DataAnnotationsValidator />
+
+    <div class="form-group">
+        <label>First Name</label>
+        <InputText @bind-Value="Person.FirstName" class="form-control" />
+    </div>
+
+    <div class="form-group">
+        <label>Last Name</label>
+        <InputText @bind-Value="Person.LastName" class="form-control" />
+    </div>
+
+    <div class="form-group">
+        <label>Age</label>
+        <InputNumber @bind-Value="Person.Age" class="form-control" />
+    </div>
+
+    <button type="submit" class="btn btn-primary">Save</button>
+</EditForm>

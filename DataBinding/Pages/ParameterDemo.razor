@@ -1,0 +1,144 @@
+@page "/parameter-demo"
+@using DataBinding.Models
+@using DataBinding.Components
+
+<PageTitle>参数传递演示</PageTitle>
+
+<div class="container mt-4">
+    <h1>🔧 Blazor 参数传递最佳实践演示</h1>
+    
+    <div class="alert alert-info">
+        <h4>🎯 学习目标</h4>
+        <p>理解为什么直接修改参数是危险的，即使表面上看起来"正常工作"</p>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <h3>✅ 安全示例 - 使用本地副本</h3>
+            <CorrectPersonEditor Person="safePerson" 
+                               OnPersonChanged="HandleSafePersonChanged" />
+        </div>
+        <div class="col-md-6">
+            <h3>⚠️ 危险示例 - 直接修改参数</h3>
+            <WrongPersonEditor Person="dangerousPerson" 
+                             OnSave="HandleDangerousSave" />
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h4>📊 关键对比分析</h4>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h5>✅ 安全方式特点:</h5>
+                            <ul class="list-group">
+                                <li class="list-group-item">使用本地副本进行编辑</li>
+                                <li class="list-group-item">通过明确的回调通知变化</li>
+                                <li class="list-group-item">父组件完全控制数据流</li>
+                                <li class="list-group-item">易于调试和维护</li>
+                                <li class="list-group-item">避免意外的副作用</li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <h5>⚠️ 危险方式问题:</h5>
+                            <ul class="list-group">
+                                <li class="list-group-item">直接修改传入参数</li>
+                                <li class="list-group-item">绕过正常的通信机制</li>
+                                <li class="list-group-item">可能导致数据不一致</li>
+                                <li class="list-group-item">难以追踪变更源头</li>
+                                <li class="list-group-item">产生不可预期的副作用</li>
+                            </ul>
+                        </div>
+                    </div>
+                    
+                    <div class="row mt-4">
+                        <div class="col-md-6">
+                            <h5>安全示例数据状态:</h5>
+                            <pre class="bg-light p-2">@System.Text.Json.JsonSerializer.Serialize(safePerson, new System.Text.Json.JsonSerializerOptions { WriteIndented = true })</pre>
+                        </div>
+                        <div class="col-md-6">
+                            <h5>危险示例数据状态:</h5>
+                            <pre class="bg-light p-2">@System.Text.Json.JsonSerializer.Serialize(dangerousPerson, new System.Text.Json.JsonSerializerOptions { WriteIndented = true })</pre>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-3">
+                        <h5>📋 操作日志和分析:</h5>
+                        <div class="border p-3 bg-light">
+                            @foreach(var log in operationLogs)
+                            {
+                                <div class="log-entry">@log</div>
+                            }
+                        </div>
+                        
+                        <!-- 添加重要提醒 -->
+                        <div class="alert alert-warning mt-3">
+                            <h6>💡 重要提醒：</h6>
+                            <p>危险示例虽然"看起来正常工作"，但它破坏了组件间的契约关系，
+                            导致数据流失控。在复杂应用中，这种做法会造成严重的维护问题。</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.log-entry {
+    padding: 5px;
+    margin: 2px 0;
+    border-left: 3px solid #007bff;
+    background-color: white;
+}
+.log-entry:nth-child(even) {
+    background-color: #f8f9fa;
+}
+</style>
+
+@code {
+    private Person safePerson = new Person 
+    { 
+        Name = "安全用户", 
+        Age = 25, 
+        Email = "safe@example.com" 
+    };
+    
+    private Person dangerousPerson = new Person 
+    { 
+        Name = "危险用户", 
+        Age = 30, 
+        Email = "dangerous@example.com" 
+    };
+    
+    private List<string> operationLogs = new();
+
+    private void HandleSafePersonChanged(Person updatedPerson)
+    {
+        // 安全的方式：通过事件回调更新数据
+        safePerson = updatedPerson;
+        AddLog($"✅ 安全方式: 明确的回调通信 - {updatedPerson.Name}, {updatedPerson.Age}岁");
+        StateHasChanged();
+    }
+
+    private void HandleDangerousSave()
+    {
+        // 危险的方式：直接修改参数后触发保存
+        AddLog($"⚠️ 危险方式: 直接修改参数 - {dangerousPerson.Name}, {dangerousPerson.Age}岁 (注意：这会悄悄影响父组件!)");
+    }
+
+    private void AddLog(string message)
+    {
+        operationLogs.Add($"[{DateTime.Now:HH:mm:ss}] {message}");
+        // 只保留最近的15条日志
+        if (operationLogs.Count > 15)
+        {
+            operationLogs.RemoveAt(0);
+        }
+        StateHasChanged();
+    }
+}

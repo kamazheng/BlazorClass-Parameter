@@ -1,0 +1,55 @@
+@using DataBinding.Models
+
+<div class="card">
+    <div class="card-header bg-danger text-white">
+        <h5>❌ 错误示例 - 直接修改参数</h5>
+    </div>
+    <div class="card-body">
+        <!-- 这是错误的做法：直接修改传入的参数 -->
+        <div class="mb-3">
+            <label class="form-label">姓名:</label>
+            <input type="text" class="form-control" @bind="Person.Name" />
+        </div>
+        
+        <div class="mb-3">
+            <label class="form-label">年龄:</label>
+            <input type="number" class="form-control" @bind="Person.Age" />
+        </div>
+        
+        <div class="mb-3">
+            <label class="form-label">邮箱:</label>
+            <input type="email" class="form-control" @bind="Person.Email" />
+        </div>
+        
+        <button class="btn btn-primary" @onclick="SaveChanges">
+            保存更改
+        </button>
+        
+        <div class="alert alert-warning mt-3">
+            <strong>警告!</strong> 这种做法是错误的，因为：
+            <ul>
+                <li>直接修改了传入的参数对象</li>
+                <li>违反了单向数据流原则</li>
+                <li>可能导致意外的副作用</li>
+                <li>父组件无法控制数据变更</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public Person? Person { get; set; }
+
+    [Parameter]
+    public EventCallback OnSave { get; set; }
+
+    private async Task SaveChanges()
+    {
+        // 直接修改参数并触发回调 - 这是不推荐的做法
+        if (Person != null)
+        {
+            await OnSave.InvokeAsync();
+        }
+    }
+}

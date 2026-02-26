@@ -1,0 +1,16 @@
+@using DataBinding.Models
+
+@page "/bindingdemo"
+
+<PageTitle>Binding Demo</PageTitle>
+
+<h1>Person Editor</h1>
+
+<p>Name: <input @bind="person.Name" /></p>
+<p>Age: <input type="number" @bind="person.Age" /></p>
+
+<p>Hello, @person.Name! You are @person.Age years old.</p>
+
+@code {
+    private Person person = new Person();
+}

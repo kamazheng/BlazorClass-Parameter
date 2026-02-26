@@ -1,0 +1,78 @@
+@using DataBinding.Models
+
+<div class="card">
+    <div class="card-header bg-danger text-white">
+        <h5>❌ 危险示例 - 直接修改参数（看似正常但隐患重重）</h5>
+    </div>
+    <div class="card-body">
+        <!-- 表面上看起来正常的直接参数修改 -->
+        <div class="mb-3">
+            <label class="form-label">姓名:</label>
+            <input type="text" class="form-control" @bind="Person.Name" />
+        </div>
+        
+        <div class="mb-3">
+            <label class="form-label">年龄:</label>
+            <input type="number" class="form-control" @bind="Person.Age" />
+        </div>
+        
+        <div class="mb-3">
+            <label class="form-label">邮箱:</label>
+            <input type="email" class="form-control" @bind="Person.Email" />
+        </div>
+        
+        <button class="btn btn-primary" @onclick="SaveChanges">
+            保存更改
+        </button>
+        
+        <!-- 添加危险信号指示器 -->
+        <div class="mt-3">
+            <div class="alert alert-danger" role="alert">
+                <h6>🚨 隐患警告：</h6>
+                <ul class="mb-0">
+                    <li><strong>数据同步问题</strong> - 父组件无法感知这些变化</li>
+                    <li><strong>状态不一致</strong> - 组件间数据可能不同步</li>
+                    <li><strong>调试困难</strong> - 很难追踪数据变更来源</li>
+                    <li><strong>副作用风险</strong> - 可能影响其他依赖此数据的部分</li>
+                </ul>
+            </div>
+            
+            <!-- 添加状态监控 -->
+            <div class="border p-2 bg-warning bg-opacity-10">
+                <small class="text-muted">
+                    当前状态监控：<br>
+                    组件内Person引用: @Person?.GetHashCode()<br>
+                    父组件Person引用: @(ParentPersonRef?.GetHashCode() ?? 0)<br>
+                    引用是否相同: @(Person?.GetHashCode() == ParentPersonRef?.GetHashCode() ? "✅ 是" : "❌ 否")
+                </small>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public Person? Person { get; set; }
+    
+    // 用于监控的父组件引用副本
+    private Person? ParentPersonRef;
+
+    [Parameter]
+    public EventCallback OnSave { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        // 保存父组件传入的原始引用用于对比
+        ParentPersonRef = Person;
+    }
+
+    private async Task SaveChanges()
+    {
+        // 直接修改参数并触发回调 - 这看似正常但实际上很危险
+        if (Person != null)
+        {
+            // 这里会产生副作用：父组件的数据也被修改了！
+            await OnSave.InvokeAsync();
+        }
+    }
+}

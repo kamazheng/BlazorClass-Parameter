@@ -1,0 +1,20 @@
+@page "/"
+@using DataBinding.Components
+@using DataBinding.Models
+
+<h1>Blazor 参数传递最佳实践演示</h1>
+
+<p>这是一个演示如何安全地在 Blazor 中传递和更新复杂参数的示例。</p>
+
+<DataBinding.Components.PersonEditor Person="@person" PersonChanged="OnPersonChanged" />
+
+@code {
+    private Person person = new Person("John", "Doe", 30);
+
+    private async Task OnPersonChanged(Person updatedPerson)
+    {
+        // 更新本地状态（这里演示不可变更新）
+        person = updatedPerson;
+        await Task.Yield(); // 让出控制权
+    }
+}

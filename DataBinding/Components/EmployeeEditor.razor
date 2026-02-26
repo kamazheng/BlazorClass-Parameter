@@ -1,0 +1,65 @@
+@using DataBinding.Models
+
+<div class="border rounded p-3">
+    <div class="mb-2">
+        <span class="badge bg-secondary me-1">模式</span>
+        <strong>@(Mode == ChildEditMode.DirectMutate ? "DirectMutate：直接改父集合" : "RequestParent：请求父组件处理")</strong>
+    </div>
+
+    @if (Mode == ChildEditMode.DirectMutate)
+    {
+        <button class="btn btn-outline-danger" @onclick="AddDirectly">
+            ➕ 子组件直接修改父集合（不通知父组件）
+        </button>
+        <div class="small text-muted mt-2">
+            子组件事件结束后，仅子组件会重渲染，父组件列表区域不会立即刷新。
+        </div>
+    }
+    else
+    {
+        <button class="btn btn-outline-success" @onclick="RequestParentToAdd">
+            ➕ 子组件请求父组件添加（EventCallback）
+        </button>
+        <div class="small text-muted mt-2">
+            推荐：通过 <code>EventCallback&lt;Person&gt;</code> 通知父组件，由父组件更新状态并触发渲染。
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public List<Person> Employees { get; set; } = default!;
+    [Parameter] public EventCallback<Person> OnAddRequested { get; set; }
+    [Parameter] public ChildEditMode Mode { get; set; } = ChildEditMode.RequestParent;
+
+    private void AddDirectly()
+    {
+        // 反例：直接改父集合，但不通知父组件
+        var p = new Person
+        {
+            Name = $"子组件-直接-{Employees.Count + 1}",
+            Age = 22 + Employees.Count,
+            Email = $"child-direct-{Employees.Count + 1}@company.com",
+            Department = "ChildDept"
+        };
+        Employees.Add(p);
+        // ❌ 不调用 OnAddRequested。父组件不会立刻重渲染。
+    }
+
+    private async Task RequestParentToAdd()
+    {
+        var p = new Person
+        {
+            Name = $"子组件-请求-{Employees.Count + 1}",
+            Age = 23 + Employees.Count,
+            Email = $"child-request-{Employees.Count + 1}@company.com",
+            Department = "ChildDept"
+        };
+
+        if (OnAddRequested.HasDelegate)
+        {
+            await OnAddRequested.InvokeAsync(p);
+        }
+    }
+
+
+}

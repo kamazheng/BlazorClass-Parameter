@@ -1,0 +1,79 @@
+@using DataBinding.Models
+
+<div class="card">
+    <div class="card-header bg-success text-white">
+        <h5>✅ 简化版 - 使用 EditForm</h5>
+    </div>
+    <div class="card-body">
+        <!-- 使用EditForm的简化实现 -->
+        <EditForm Model="@editingPerson" OnValidSubmit="HandleValidSubmit">
+            <DataAnnotationsValidator />
+            
+            <div class="mb-3">
+                <label class="form-label">姓名:</label>
+                <InputText @bind-Value="editingPerson.Name" class="form-control" />
+            </div>
+            
+            <div class="mb-3">
+                <label class="form-label">年龄:</label>
+                <InputNumber @bind-Value="editingPerson.Age" class="form-control" />
+            </div>
+            
+            <div class="mb-3">
+                <label class="form-label">邮箱:</label>
+                <InputText @bind-Value="editingPerson.Email" class="form-control" />
+            </div>
+            
+            <button type="submit" class="btn btn-success">保存更改</button>
+        </EditForm>
+
+        <div class="alert alert-info mt-3">
+            <strong>说明:</strong> 这种方式的优势：
+            <ul>
+                <li>代码更简洁，利用Blazor内置的表单处理</li>
+                <li>自动处理验证和状态管理</li>
+                <li>仍然保持安全的参数处理原则</li>
+                <li>用户体验更好（表单验证、提交处理等）</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+@code {
+    private Person editingPerson = new();
+
+    [Parameter]
+    public Person? Person { get; set; }
+
+    [Parameter]
+    public EventCallback<Person> OnPersonChanged { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        // 当参数变化时，更新编辑副本
+        if (Person != null)
+        {
+            editingPerson = new Person
+            {
+                Name = Person.Name,
+                Age = Person.Age,
+                Email = Person.Email,
+                Department = Person.Department
+            };
+        }
+    }
+
+    private async Task HandleValidSubmit()
+    {
+        // 创建新实例并通知父组件
+        var updatedPerson = new Person
+        {
+            Name = editingPerson.Name,
+            Age = editingPerson.Age,
+            Email = editingPerson.Email,
+            Department = editingPerson.Department
+        };
+        
+        await OnPersonChanged.InvokeAsync(updatedPerson);
+    }
+}

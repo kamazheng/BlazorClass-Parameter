@@ -1,0 +1,537 @@
+@page "/list-update-demo"
+@using System.Timers
+@using DataBinding.Components
+@using DataBinding.Models
+
+<PageTitle>List更新问题演示（对照实验版）</PageTitle>
+
+<div class="container mt-4">
+    <h1>🔄 Blazor List更新机制对照实验</h1>
+
+    <!-- 控制面板 -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5>🎛️ 演示控制器</h5>
+        </div>
+        <div class="card-body">
+            <div class="row g-2">
+                <div class="col-md-3">
+                    <button class="btn btn-secondary w-100" @onclick="ResetDemo">🔄 重置演示</button>
+                </div>
+                <div class="col-md-3">
+                    <button class="btn btn-primary w-100" @onclick="ForceRefresh">🔁 强制刷新</button>
+                </div>
+                <div class="col-md-3">
+                    <button class="btn btn-outline-success w-100" @onclick="StartTimer">⏱️ 启动后台定时器</button>
+                </div>
+                <div class="col-md-3">
+                    <button class="btn btn-outline-danger w-100" @onclick="StopTimer">⏹️ 停止定时器</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 对照按钮：事件内 / await 后 / Task.Run -->
+    <div class="row g-4">
+        <!-- 事件内：自动刷新 / 手动刷新 -->
+        <div class="col-md-4">
+            <div class="card border-success h-100">
+                <div class="card-header bg-success text-white">
+                    <h5>✅ 事件内修改（会自动刷新）</h5>
+                </div>
+                <div class="card-body">
+                    <button class="btn btn-success w-100 mb-2" @onclick="AddInEvent_AutoRefresh">
+                        ➕ 添加员工（事件内，不显式 StateHasChanged）
+                    </button>
+                    <button class="btn btn-success w-100" @onclick="AddInEvent_ExplicitRefresh">
+                        ➕ 添加员工（事件内，显式 StateHasChanged）
+                    </button>
+                    <div class="mt-3 small text-muted">
+                        事件结束时框架会自动调用 <code>StateHasChanged()</code>，即使你不写也会刷新。
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- await 后：错误 / 正确 -->
+        <div class="col-md-4">
+            <div class="card border-warning h-100">
+                <div class="card-header bg-warning">
+                    <h5 class="m-0">⚠️ await 后修改（对照）</h5>
+                </div>
+                <div class="card-body">
+                    <button class="btn btn-warning w-100 mb-2" @onclick="AddAfterAwait_NoRefresh">
+                        ⏳ await 后添加（❌ 不调用 InvokeAsync）
+                    </button>
+                    <button class="btn btn-warning w-100" @onclick="AddAfterAwait_WithInvoke">
+                        ⏳ await 后添加（✅ await InvokeAsync(StateHasChanged)）
+                    </button>
+                    <div class="mt-3 small text-muted">
+                        <strong>要点：</strong>await 之后的代码不在事件结束点，必须显式调用
+                        <code>await InvokeAsync(StateHasChanged)</code> 才会刷新。
+                        注意：<code>async Task</code>工作
+                        <code>async void</code>不工作
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 后台线程：Timer / Task.Run -->
+        <div class="col-md-4">
+            <div class="card border-info h-100">
+                <div class="card-header bg-info text-white">
+                    <h5>🧵 后台回调（需要切回渲染上下文）</h5>
+                </div>
+                <div class="card-body">
+                    <button class="btn btn-info w-100 mb-2" @onclick="TaskRun_Add_NoRefresh">
+                        🧩 Task.Run 添加（❌ 不切回上下文）
+                    </button>
+                    <button class="btn btn-info w-100" @onclick="TaskRun_Add_WithInvoke">
+                        🧩 Task.Run 添加（✅ InvokeAsync 切回后刷新）
+                    </button>
+                    <div class="mt-3 small text-muted">
+                        Timer/Task.Run 回调不在渲染上下文，更新状态需要：
+                        <code>InvokeAsync(StateHasChanged)</code>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 子组件对照：直接改集合 vs EventCallback -->
+    <div class="row g-4 mt-2">
+        <div class="col-md-6">
+            <div class="card border-danger h-100">
+                <div class="card-header bg-danger text-white">
+                    <h5>❌ 子组件直接改父集合（父 UI 不刷新）</h5>
+                </div>
+                <div class="card-body">
+                    <EmployeeEditor Employees="employees" Mode="ChildEditMode.DirectMutate" OnAddRequested="HandleChildAdd" />
+                    <div class="mt-2 small text-muted">
+                        子组件直接修改父集合引用，但<strong>没有通知父组件</strong>，父组件不会重渲染，列表暂不显示变化。
+                        直到你触发其他事件（例如点击“强制刷新”）才会看到更新。
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card border-success h-100">
+                <div class="card-header bg-success text-white">
+                    <h5>✅ 子组件通过 EventCallback 通知父组件</h5>
+                </div>
+                <div class="card-body">
+                    <EmployeeEditor Employees="employees" Mode="ChildEditMode.RequestParent" OnAddRequested="HandleChildAdd" />
+                    <div class="mt-2 small text-muted">
+                        推荐模式：子组件发出意图（EventCallback），<strong>由父组件更新状态并触发渲染</strong>。
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 批量更新 -->
+    <div class="card mt-4">
+        <div class="card-header">
+            <h5>📦 批量更新示例（合并渲染）</h5>
+        </div>
+        <div class="card-body">
+            <button class="btn btn-outline-primary me-2" @onclick="BulkAdd_NoBatched">
+                🐢 循环里多次 StateHasChanged（不推荐）
+            </button>
+            <button class="btn btn-outline-success" @onclick="BulkAdd_BatchedOnce">
+                🚀 循环后统一 StateHasChanged（推荐）
+            </button>
+            <div class="small text-muted mt-2">
+                合并渲染能显著减少无谓的 Diff/Render，提高性能，尤其在移动端或大列表中。
+            </div>
+        </div>
+    </div>
+
+    <!-- 员工列表 -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5>👥 当前员工列表</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        @foreach (var employee in employees)
+                        {
+                            <div class="col-md-4 mb-3" @key="employee.Email">
+                                <div class="border p-3 rounded">
+                                    <h6>@employee.Name</h6>
+                                    <p class="mb-1">年龄: @employee.Age</p>
+                                    <p class="mb-1">邮箱: @employee.Email</p>
+                                    <p class="mb-0">部门: @employee.Department</p>
+                                </div>
+                            </div>
+                        }
+                        @if (!employees.Any())
+                        {
+                            <div class="col-12 text-center text-muted">
+                                <p>暂无员工数据</p>
+                            </div>
+                        }
+                    </div>
+                    <div class="small text-muted mt-2">
+                        使用 <code>key</code>（这里用 Email）帮助 Blazor 正确追踪每项，避免 UI 复用错位。
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 状态监控 -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5>📊 状态监控</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-md-3">
+                            <div class="border p-3 @(employees.Count > employeeCountSnapshot ? "bg-success bg-opacity-10" : "bg-secondary bg-opacity-10")">
+                                <div class="display-6">@employees.Count</div>
+                                <div>当前员工数</div>
+                                <small>上次快照: @employeeCountSnapshot</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="border p-3 @(uiNeedsRefresh ? "bg-warning bg-opacity-10" : "bg-success bg-opacity-10")">
+                                <div class="display-6">@(uiNeedsRefresh ? "⚠️" : "✅")</div>
+                                <div>UI状态</div>
+                                <small>@(uiNeedsRefresh ? "需要刷新" : "同步正常")</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="border p-3 bg-info bg-opacity-10">
+                                <div class="display-6">@refreshCount</div>
+                                <div>强制刷新次数</div>
+                                <small>手动触发的更新</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="border p-3 bg-light bg-opacity-10">
+                                <div class="display-6">@timerTick</div>
+                                <div>定时器Tick数</div>
+                                <small>后台回调计数</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="small text-muted mt-2">
+                        提醒：<code>TakeSnapshot()</code> 会记录快照并把 <code>uiNeedsRefresh</code> 复位为 false。
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 日志 -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5>📋 操作日志</h5>
+                </div>
+                <div class="card-body">
+                    <div class="border p-3 bg-light" style="height: 220px; overflow-y: auto;">
+                        @foreach (var log in operationLogs)
+                        {
+                            <div class="log-entry border-bottom pb-1 mb-1">
+                                <span class="badge bg-info">@log.Timestamp</span>
+                                <span class="@GetLogClass(log.Type)">[@log.Category] @log.Message</span>
+                            </div>
+                        }
+                        @if (!operationLogs.Any())
+                        {
+                            <div class="text-muted">等待操作...</div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.log-entry { font-size: 0.9rem; }
+</style>
+
+@code {
+    private List<Person> employees = new();
+    private List<OperationLog> operationLogs = new();
+    private int employeeCountSnapshot = 0;
+    private bool uiNeedsRefresh = false;
+    private int refreshCount = 0;
+
+    // 后台定时器 & 计数
+    private System.Timers.Timer? _timer;
+    private int timerTick = 0;
+
+    protected override void OnInitialized()
+    {
+        AddLog("system", "info", "演示系统初始化完成");
+        TakeSnapshot();
+    }
+
+    #region 控制
+    private void ResetDemo()
+    {
+        StopTimer();
+        employees.Clear();
+        operationLogs.Clear();
+        employeeCountSnapshot = 0;
+        uiNeedsRefresh = false;
+        refreshCount = 0;
+        timerTick = 0;
+        AddLog("user", "info", "用户重置了演示数据");
+        StateHasChanged();
+        TakeSnapshot();
+    }
+
+    private void ForceRefresh()
+    {
+        refreshCount++;
+        uiNeedsRefresh = false;
+        AddLog("system", "info", "用户强制刷新UI");
+        StateHasChanged();
+        TakeSnapshot();
+    }
+
+    private void TakeSnapshot()
+    {
+        employeeCountSnapshot = employees.Count;
+        uiNeedsRefresh = false;
+    }
+    #endregion
+
+    #region 场景：事件内修改
+    private void AddInEvent_AutoRefresh()
+    {
+        var emp = MakePerson(prefix: "事件内-自动", baseAge: 24);
+        employees.Add(emp);
+        AddLog("event", "success", $"事件内添加（自动刷新）：{emp.Name}");
+        // 不显式 StateHasChanged：事件结束后会自动渲染
+        TakeSnapshot();
+    }
+
+    private void AddInEvent_ExplicitRefresh()
+    {
+        var emp = MakePerson(prefix: "事件内-手动", baseAge: 26);
+        employees.Add(emp);
+        AddLog("event", "success", $"事件内添加（手动刷新）：{emp.Name}");
+        StateHasChanged(); // 明确表达意图，便于后续重构
+        TakeSnapshot();
+    }
+    #endregion
+
+    #region 场景：await 后修改
+    private async Task AddAfterAwait_NoRefresh()
+    {
+        AddLog("async", "info", "开始异步操作（3秒后添加，不调用InvokeAsync）");
+        await Task.Delay(3000);
+
+        var emp = MakePerson(prefix: "await-错误", baseAge: 28);
+        employees.Add(emp);
+
+        uiNeedsRefresh = true;
+        AddLog("async", "warning", $"⚠️ await后添加但未请求渲染：{emp.Name}");
+        // 故意不调用 StateHasChanged/InvokeAsync —— UI不会更新，直到有其他事件发生
+    }
+
+    private async Task AddAfterAwait_WithInvoke()
+    {
+        AddLog("async", "info", "开始异步操作（3秒后添加，正确刷新）");
+        await Task.Delay(3000);
+
+        var emp = MakePerson(prefix: "await-正确", baseAge: 29);
+        employees.Add(emp);
+        AddLog("async", "success", $"✅ await后添加并请求渲染：{emp.Name}");
+
+        await InvokeAsync(StateHasChanged); // 切回渲染上下文再刷新
+        TakeSnapshot();
+    }
+    #endregion
+
+    #region 场景：后台回调（Timer / Task.Run）
+    private void StartTimer()
+    {
+        if (_timer is not null)
+        {
+            AddLog("timer", "info", "定时器已在运行");
+            return;
+        }
+
+        _timer = new System.Timers.Timer(2000);
+        _timer.Elapsed += OnTimerElapsed_NoRefresh; // 默认先挂一个“错误演示”
+        _timer.AutoReset = true;
+        _timer.Start();
+        AddLog("timer", "info", "⏱️ 定时器已启动（错误演示：不InvokeAsync）");
+    }
+
+    private void StopTimer()
+    {
+        if (_timer is null) return;
+
+        _timer.Stop();
+        _timer.Elapsed -= OnTimerElapsed_NoRefresh;
+        _timer.Elapsed -= OnTimerElapsed_WithInvoke;
+        _timer.Dispose();
+        _timer = null;
+        AddLog("timer", "info", "⏹️ 定时器已停止");
+    }
+
+    // 错误示范：Timer 回调里改状态但不切回渲染上下文
+    private void OnTimerElapsed_NoRefresh(object? sender, ElapsedEventArgs e)
+    {
+        timerTick++;
+        var emp = MakePerson(prefix: "Timer-错误", baseAge: 31);
+        employees.Add(emp);
+        uiNeedsRefresh = true;
+        AddLog("timer", "warning", $"⚠️ 定时器添加（未请求渲染）：{emp.Name}");
+        // 不调用 InvokeAsync —— 父UI不会刷新
+    }
+
+    // 正确示范：Timer 回调里用 InvokeAsync 切回渲染上下文
+    private void OnTimerElapsed_WithInvoke(object? sender, ElapsedEventArgs e)
+    {
+        timerTick++;
+        var emp = MakePerson(prefix: "Timer-正确", baseAge: 32);
+        employees.Add(emp);
+        AddLog("timer", "success", $"✅ 定时器添加并请求渲染：{emp.Name}");
+
+        _ = InvokeAsync(() =>
+        {
+            StateHasChanged();
+            TakeSnapshot();
+        });
+    }
+
+    private void TaskRun_Add_NoRefresh()
+    {
+        Task.Run(() =>
+        {
+            var emp = MakePerson(prefix: "TaskRun-错误", baseAge: 33);
+            employees.Add(emp);
+            uiNeedsRefresh = true;
+            AddLog("task", "warning", $"⚠️ Task.Run 添加（未请求渲染）：{emp.Name}");
+            // 不调用 InvokeAsync
+        });
+    }
+
+    private void TaskRun_Add_WithInvoke()
+    {
+        Task.Run(() =>
+        {
+            var emp = MakePerson(prefix: "TaskRun-正确", baseAge: 34);
+            employees.Add(emp);
+            AddLog("task", "success", $"✅ Task.Run 添加并请求渲染：{emp.Name}");
+
+            _ = InvokeAsync(() =>
+            {
+                StateHasChanged();
+                TakeSnapshot();
+            });
+        });
+    }
+    #endregion
+
+    #region 场景：子组件交互
+    private async Task HandleChildAdd(Person person)
+    {
+        // 推荐：父组件来修改状态，并负责渲染
+        employees.Add(person);
+        AddLog("child", "success", $"✅ 子组件请求，父组件添加：{person.Name}");
+        await InvokeAsync(StateHasChanged);
+        TakeSnapshot();
+    }
+    #endregion
+
+    #region 批量更新
+    private void BulkAdd_NoBatched()
+    {
+        AddLog("bulk", "warning", "⚠️ 开始批量添加（每次都 StateHasChanged，性能较差）");
+        for (int i = 0; i < 5; i++)
+        {
+            employees.Add(MakePerson(prefix: "批量-不合并", baseAge: 35 + i));
+            StateHasChanged(); // ❌ 循环内多次渲染
+        }
+        TakeSnapshot();
+    }
+
+    private void BulkAdd_BatchedOnce()
+    {
+        AddLog("bulk", "success", "✅ 开始批量添加（循环后统一刷新）");
+        for (int i = 0; i < 5; i++)
+        {
+            employees.Add(MakePerson(prefix: "批量-合并", baseAge: 40 + i));
+        }
+        StateHasChanged(); // ✅ 循环结束后统一渲染
+        TakeSnapshot();
+    }
+    #endregion
+
+    #region 工具 & 模型
+    private Person MakePerson(string prefix, int baseAge)
+    {
+        var idx = employees.Count + 1;
+        return new Person
+        {
+            Name = $"{prefix}-{idx}",
+            Age = baseAge,
+            Email = $"{prefix.ToLower()}-{idx}@company.com",
+            Department = "DemoDept"
+        };
+    }
+
+    private void AddLog(string category, string type, string message)
+    {
+        operationLogs.Add(new OperationLog
+        {
+            Timestamp = DateTime.Now.ToString("HH:mm:ss"),
+            Category = category,
+            Type = type,
+            Message = message
+        });
+
+        if (operationLogs.Count > 200)
+            operationLogs.RemoveAt(0);
+    }
+
+    private string GetLogClass(string type) => type switch
+    {
+        "success" => "text-success",
+        "warning" => "text-warning",
+        "danger"  => "text-danger",
+        "info"    => "text-info",
+        _         => "text-muted"
+    };
+
+    public class OperationLog
+    {
+        public string Timestamp { get; set; } = string.Empty;
+        public string Category { get; set; } = string.Empty;
+        public string Type { get; set; } = "info";
+        public string Message { get; set; } = string.Empty;
+    }
+    #endregion
+
+    #region 清理 & 附加
+    // 切换 Timer 行为：点击一次“启动定时器”后，如果想切到“正确演示”，可先停止再启动，
+    // 并将回调从错误版移除，挂上正确版（可按需提供一个 UI 开关，这里给一个示例方法）：
+    private void UseTimerCorrectHandler()
+    {
+        if (_timer is null) return;
+        _timer.Elapsed -= OnTimerElapsed_NoRefresh;
+        _timer.Elapsed += OnTimerElapsed_WithInvoke;
+        AddLog("timer", "info", "定时器切换为：正确演示（InvokeAsync 切回渲染上下文）");
+    }
+
+    public void Dispose()
+    {
+        StopTimer();
+    }
+    #endregion
+}

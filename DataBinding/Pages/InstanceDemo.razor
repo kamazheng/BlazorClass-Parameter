@@ -1,0 +1,221 @@
+@page "/instance-demo"
+@using DataBinding.Components
+@using DataBinding.Models
+@using System.Runtime.CompilerServices
+
+<PageTitle>实例传递风险演示</PageTitle>
+
+<div class="container mt-4">
+    <h1>🔍 Blazor 实例传递风险演示</h1>
+    
+    <div class="alert alert-danger">
+        <h4>⚠️ 核心问题</h4>
+        <p><strong>"创建新实例 vs 直接回传本地副本" - 哪种方式更安全？</strong></p>
+    </div>
+
+    <!-- 演示说明 -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5>🎯 演示说明</h5>
+        </div>
+        <div class="card-body">
+            <p>本演示将展示两种不同的参数处理方式及其后果：</p>
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="border-start border-success border-4 ps-3">
+                        <h6 class="text-success">✅ 安全方式</h6>
+                        <p>创建新的Person实例进行传递</p>
+                        <ul>
+                            <li>完全的引用隔离</li>
+                            <li>父组件拥有独立副本</li>
+                            <li>状态变化可预测</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="border-start border-danger border-4 ps-3">
+                        <h6 class="text-danger">⚠️ 危险方式</h6>
+                        <p>直接回传本地副本引用</p>
+                        <ul>
+                            <li>父子组件共享引用</li>
+                            <li>后续修改相互影响</li>
+                            <li>状态变化不可预测</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- 安全方式演示 -->
+        <div class="col-md-6">
+            <div class="card border-success h-100">
+                <div class="card-header bg-success text-white">
+                    <h5>✅ 安全方式演示</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <h6>操作步骤：</h6>
+                        <ol>
+                            <li>在下方表单中修改用户信息</li>
+                            <li>点击"安全保存"按钮</li>
+                            <li>观察左右两侧数据是否同步</li>
+                        </ol>
+                    </div>
+                    
+                    <SafeInstanceDemo Person="@safePerson" OnPersonChanged="HandleSafeUpdate" />
+                    
+                    <div class="mt-3 p-2 bg-light rounded">
+                        <small class="text-muted">
+                            <strong>状态监控：</strong><br>
+                            组件内引用ID: @GetObjectInstanceId(safeLocalRef)<br>
+                            父组件引用ID: @GetObjectInstanceId(safePerson)<br>
+                            引用是否相同: <span class="@(safeRefsEqual ? "text-danger" : "text-success")">
+                                @(safeRefsEqual ? "❌ 相同(危险)" : "✅ 不同(安全)")
+                            </span><br>
+                            <span class="text-info">注：@(safeRefsEqual ? "相同ID表示引用共享" : "不同ID表示引用隔离")</span>
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 危险方式演示 -->
+        <div class="col-md-6">
+            <div class="card border-danger h-100">
+                <div class="card-header bg-danger text-white">
+                    <h5>⚠️ 危险方式演示</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <h6>操作步骤：</h6>
+                        <ol>
+                            <li>在下方表单中修改用户信息</li>
+                            <li>点击"危险保存"按钮</li>
+                            <li><strong class="text-danger">然后再次修改表单内容</strong></li>
+                            <li>观察父组件数据是否被意外修改</li>
+                        </ol>
+                    </div>
+                    
+                    <RiskInstanceDemo Person="@riskyPerson" OnPersonChanged="HandleRiskyUpdate" />
+                    
+                    <div class="mt-3 p-2 bg-light rounded">
+                        <small class="text-muted">
+                            <strong>风险监控：</strong><br>
+                            组件内引用ID: @GetObjectInstanceId(riskyLocalRef)<br>
+                            父组件引用ID: @GetObjectInstanceId(riskyPerson)<br>
+                            引用是否相同: <span class="@(riskyRefsEqual ? "text-danger" : "text-success")">
+                                @(riskyRefsEqual ? "⚠️ 相同(危险!)" : "✅ 不同(安全)")
+                            </span><br>
+                            <span class="text-info">注：@(riskyRefsEqual ? "相同ID表示引用共享" : "不同ID表示引用隔离")</span>
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 对比结果展示 -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5>📊 对比结果分析</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-md-3">
+                            <div class="border p-3 @(safeRefsEqual ? "bg-danger bg-opacity-10" : "bg-success bg-opacity-10")">
+                                <div class="display-6">@(safeRefsEqual ? "❌" : "✅")</div>
+                                <div>安全方式结果</div>
+                                <small>@(safeRefsEqual ? "引用共享 - 危险" : "引用隔离 - 安全")</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="border p-3 @(riskyRefsEqual ? "bg-danger bg-opacity-10" : "bg-success bg-opacity-10")">
+                                <div class="display-6">@(riskyRefsEqual ? "⚠️" : "✅")</div>
+                                <div>危险方式结果</div>
+                                <small>@(riskyRefsEqual ? "引用共享 - 危险" : "引用隔离 - 相对安全")</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="border p-3 bg-info bg-opacity-10">
+                                <div class="display-6">@safeUpdateCount</div>
+                                <div>安全方式更新</div>
+                                <small>次数</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="border p-3 bg-warning bg-opacity-10">
+                                <div class="display-6">@riskyUpdateCount</div>
+                                <div>危险方式更新</div>
+                                <small>次数</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="alert alert-info mt-3">
+                        <h6>💡 关键结论:</h6>
+                        <p><strong>创建新实例是安全的做法</strong>，因为它确保了父子组件间的数据隔离，
+                        避免了由于共享引用而导致的意外副作用和状态不一致问题。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private Person safePerson = new Person 
+    { 
+        Name = "安全用户", 
+        Age = 25, 
+        Email = "safe@example.com" 
+    };
+    
+    private Person riskyPerson = new Person 
+    { 
+        Name = "风险用户", 
+        Age = 30, 
+        Email = "risky@example.com" 
+    };
+    
+    private Person? safeLocalRef;
+    private Person? riskyLocalRef;
+    private bool safeRefsEqual = false;
+    private bool riskyRefsEqual = false;
+    private int safeUpdateCount = 0;
+    private int riskyUpdateCount = 0;
+
+    // 获取对象的唯一实例标识（使用RuntimeHelpers）
+    private string GetObjectInstanceId(object? obj)
+    {
+        if (obj == null) return "null";
+        // 使用RuntimeHelpers.GetHashCode获取对象的实际内存地址
+        int instanceId = RuntimeHelpers.GetHashCode(obj);
+        return $"ID:{instanceId}";
+    }
+
+    private void HandleSafeUpdate((Person UpdatedPerson, Person LocalRef) result)
+    {
+        // 安全方式：父组件应该使用新创建的实例
+        safePerson = result.UpdatedPerson;
+        safeLocalRef = result.LocalRef;
+        // 安全方式下，这两个引用应该是不同的对象
+        safeRefsEqual = ReferenceEquals(result.UpdatedPerson, result.LocalRef);
+        safeUpdateCount++;
+        StateHasChanged();
+    }
+
+    private void HandleRiskyUpdate((Person UpdatedPerson, Person LocalRef) result)
+    {
+        // 危险方式：父组件直接使用了本地引用
+        riskyPerson = result.UpdatedPerson;
+        riskyLocalRef = result.LocalRef;
+        // 危险方式下，这两个引用是相同的对象
+        riskyRefsEqual = ReferenceEquals(result.UpdatedPerson, result.LocalRef);
+        riskyUpdateCount++;
+        StateHasChanged();
+    }
+}

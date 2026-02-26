@@ -1,0 +1,187 @@
+@page "/editform-demo"
+@using DataBinding.Components
+@using DataBinding.Models
+
+<PageTitle>EditForm 对比演示</PageTitle>
+
+<div class="container mt-4">
+    <h1>🔄 Blazor EditForm 对比演示</h1>
+    
+    <div class="alert alert-info">
+        <h4>🎯 学习目标</h4>
+        <p>比较使用 EditForm 和手动实现两种方式的优缺点</p>
+    </div>
+
+    <div class="row">
+        <!-- 简化版 - 使用EditForm -->
+        <div class="col-md-6">
+            <div class="card border-success">
+                <div class="card-header bg-success text-white">
+                    <h5>✅ 简化版 - EditForm 实现</h5>
+                </div>
+                <div class="card-body">
+                    <CorrectPersonEditorWithForm Person="@currentUser" OnPersonChanged="HandleUserUpdate" />
+                    
+                    <div class="mt-3">
+                        <div class="alert alert-success">
+                            <h6>优势:</h6>
+                            <ul class="mb-0">
+                                <li>代码量减少约 40%</li>
+                                <li>内置表单验证支持</li>
+                                <li>自动状态管理</li>
+                                <li>更好的用户体验</li>
+                                <li>标准的 Blazor 表单模式</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 复杂版 - 手动实现 -->
+        <div class="col-md-6">
+            <div class="card border-primary">
+                <div class="card-header bg-primary text-white">
+                    <h5>🔧 复杂版 - 手动实现</h5>
+                </div>
+                <div class="card-body">
+                    <CorrectPersonEditor Person="@currentUser" OnPersonChanged="HandleUserUpdate" />
+                    
+                    <div class="mt-3">
+                        <div class="alert alert-primary">
+                            <h6>特点:</h6>
+                            <ul class="mb-0">
+                                <li>完全自定义控制</li>
+                                <li>更灵活的 UI 设计</li>
+                                <li>可以添加特殊交互逻辑</li>
+                                <li>适合复杂业务场景</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 用户信息显示 -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5>👤 当前用户信息</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3">
+                            <div class="border p-3 text-center">
+                                <div class="display-6">@currentUser.Name</div>
+                                <div>姓名</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="border p-3 text-center">
+                                <div class="display-6">@currentUser.Age</div>
+                                <div>年龄</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="border p-3 text-center">
+                                <div class="display-6">@currentUser.Email</div>
+                                <div>邮箱</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="border p-3 text-center">
+                                <div class="display-6">@updateCount</div>
+                                <div>更新次数</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 技术对比分析 -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5>📊 技术对比分析</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordered">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>特性</th>
+                                    <th>EditForm 方式</th>
+                                    <th>手动实现</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>代码复杂度</td>
+                                    <td class="table-success">低</td>
+                                    <td class="table-warning">中等</td>
+                                </tr>
+                                <tr>
+                                    <td>表单验证</td>
+                                    <td class="table-success">内置支持</td>
+                                    <td class="table-warning">需要手动实现</td>
+                                </tr>
+                                <tr>
+                                    <td>用户体验</td>
+                                    <td class="table-success">标准表单体验</td>
+                                    <td class="table-info">可高度定制</td>
+                                </tr>
+                                <tr>
+                                    <td>灵活性</td>
+                                    <td class="table-warning">有限</td>
+                                    <td class="table-success">很高</td>
+                                </tr>
+                                <tr>
+                                    <td>维护成本</td>
+                                    <td class="table-success">低</td>
+                                    <td class="table-warning">较高</td>
+                                </tr>
+                                <tr>
+                                    <td>适用场景</td>
+                                    <td>标准数据录入</td>
+                                    <td>复杂交互逻辑</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="alert alert-info mt-3">
+                        <h6>💡 选择建议:</h6>
+                        <ul>
+                            <li><strong>优先使用 EditForm</strong> - 对于大多数标准表单场景</li>
+                            <li><strong>手动实现</strong> - 当需要特殊交互或复杂验证逻辑时</li>
+                            <li><strong>混合使用</strong> - 在同一应用中根据不同需求选择合适的方式</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private Person currentUser = new Person 
+    { 
+        Name = "测试用户", 
+        Age = 28, 
+        Email = "test@example.com" 
+    };
+    
+    private int updateCount = 0;
+
+    private void HandleUserUpdate(Person updatedPerson)
+    {
+        currentUser = updatedPerson;
+        updateCount++;
+        StateHasChanged();
+    }
+}

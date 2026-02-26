@@ -1,0 +1,87 @@
+@using DataBinding.Models
+
+<div class="border p-3 rounded bg-danger bg-opacity-10">
+    <h6 class="text-danger">⚠️ 危险实例处理</h6>
+    
+    <div class="mb-3">
+        <label class="form-label">姓名:</label>
+        <input type="text" class="form-control" @bind="localPerson.Name" />
+    </div>
+    
+    <div class="mb-3">
+        <label class="form-label">年龄:</label>
+        <input type="number" class="form-control" @bind="localPerson.Age" />
+    </div>
+    
+    <div class="mb-3">
+        <label class="form-label">邮箱:</label>
+        <input type="email" class="form-control" @bind="localPerson.Email" />
+    </div>
+    
+    <div class="d-grid gap-2">
+        <button class="btn btn-danger" @onclick="SaveDangerously">
+            ⚠️ 危险保存（直接回传）
+        </button>
+        <button class="btn btn-outline-warning" @onclick="ModifyAfterReturn">
+            🔄 保存后再修改（展示风险）
+        </button>
+    </div>
+    
+    <div class="mt-2 text-center">
+        <small class="text-danger">直接回传本地副本引用</small>
+    </div>
+    
+    @if (hasReturned)
+    {
+        <div class="alert alert-warning mt-2 p-2">
+            <small><strong>⚠️ 警告：</strong>现在继续修改表单，父组件数据会被意外改变！</small>
+        </div>
+    }
+</div>
+
+@code {
+    private Person localPerson = new();
+    private Person? originalPersonReference;
+    private bool hasReturned = false;
+
+    [Parameter]
+    public Person? Person { get; set; }
+
+    [Parameter]
+    public EventCallback<(Person UpdatedPerson, Person LocalRef)> OnPersonChanged { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (Person != null && Person != originalPersonReference)
+        {
+            localPerson = new Person
+            {
+                Name = Person.Name,
+                Age = Person.Age,
+                Email = Person.Email
+            };
+            originalPersonReference = Person;
+            hasReturned = false;
+        }
+    }
+
+    private async Task SaveDangerously()
+    {
+        // ⚠️ 危险方式：直接回传本地副本
+        hasReturned = true;
+        await OnPersonChanged.InvokeAsync((localPerson, localPerson));
+    }
+
+    private void ModifyAfterReturn()
+    {
+        if (hasReturned)
+        {
+            // 演示危险：返回后继续修改会意外影响父组件
+            localPerson.Name += " (被修改)";
+            localPerson.Age += 1;
+            localPerson.Email = "modified_" + localPerson.Email;
+            
+            // 这里的修改会直接影响到父组件，因为它们共享同一个引用！
+        }
+    }
+}

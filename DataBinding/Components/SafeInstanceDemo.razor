@@ -1,0 +1,67 @@
+@using DataBinding.Models
+
+<div class="border p-3 rounded bg-success bg-opacity-10">
+    <h6 class="text-success">🔒 安全实例处理</h6>
+    
+    <div class="mb-3">
+        <label class="form-label">姓名:</label>
+        <input type="text" class="form-control" @bind="localPerson.Name" />
+    </div>
+    
+    <div class="mb-3">
+        <label class="form-label">年龄:</label>
+        <input type="number" class="form-control" @bind="localPerson.Age" />
+    </div>
+    
+    <div class="mb-3">
+        <label class="form-label">邮箱:</label>
+        <input type="email" class="form-control" @bind="localPerson.Email" />
+    </div>
+    
+    <button class="btn btn-success w-100" @onclick="SaveSafely">
+        🔒 安全保存（创建新实例）
+    </button>
+    
+    <div class="mt-2 text-center">
+        <small class="text-success">每次都会创建新的Person实例</small>
+    </div>
+</div>
+
+@code {
+    private Person localPerson = new();
+    private Person? originalPersonReference;
+
+    [Parameter]
+    public Person? Person { get; set; }
+
+    [Parameter]
+    public EventCallback<(Person UpdatedPerson, Person LocalRef)> OnPersonChanged { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (Person != null && Person != originalPersonReference)
+        {
+            localPerson = new Person
+            {
+                Name = Person.Name,
+                Age = Person.Age,
+                Email = Person.Email
+            };
+            originalPersonReference = Person;
+        }
+    }
+
+    private async Task SaveSafely()
+    {
+        // 🔒 安全方式：创建全新的实例
+        var newInstance = new Person
+        {
+            Name = localPerson.Name,
+            Age = localPerson.Age,
+            Email = localPerson.Email
+        };
+        
+        // 传递新实例和本地副本的引用用于监控
+        await OnPersonChanged.InvokeAsync((newInstance, localPerson));
+    }
+}
